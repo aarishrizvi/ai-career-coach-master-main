@@ -86,6 +86,8 @@ export async function updateUser(data) {
     }
 
     revalidatePath("/");
+    revalidatePath("/onboarding");
+    revalidatePath("/dashboard");
     return updatedUser;
   } catch (error) {
     console.error("Error updating user and industry:", error.message);

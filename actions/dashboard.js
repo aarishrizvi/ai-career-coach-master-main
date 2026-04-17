@@ -6,25 +6,42 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 
-function getFallbackInsights(industry) {
+function getFallbackInsights(industry, skills = [], experience = 0) {
+  const safeExperience = Number.isFinite(experience) ? experience : 0;
+  const baseMin = 35 + safeExperience * 2;
+  const baseMedian = 50 + safeExperience * 3;
+  const baseMax = 65 + safeExperience * 4;
+
   return {
     salaryRanges: [
       {
         role: "Entry Level",
-        min: 0,
-        max: 0,
-        median: 0,
-        location: "Global",
+        min: baseMin * 1000,
+        max: baseMax * 1000,
+        median: baseMedian * 1000,
+        location: "US",
+      },
+      {
+        role: "Mid Level",
+        min: (baseMin + 20) * 1000,
+        max: (baseMax + 30) * 1000,
+        median: (baseMedian + 25) * 1000,
+        location: "US",
+      },
+      {
+        role: "Senior",
+        min: (baseMin + 35) * 1000,
+        max: (baseMax + 55) * 1000,
+        median: (baseMedian + 45) * 1000,
+        location: "US",
       },
     ],
-    growthRate: 0,
+    growthRate: 8,
     demandLevel: "Medium",
-    topSkills: [],
+    topSkills: skills.slice(0, 6),
     marketOutlook: "Neutral",
-    keyTrends: [
-      `AI insights temporarily unavailable for ${industry}`,
-    ],
-    recommendedSkills: [],
+    keyTrends: [`Live AI insights are temporarily unavailable for ${industry}`],
+    recommendedSkills: skills.slice(0, 8),
   };
 }
 
@@ -76,7 +93,24 @@ export async function getIndustryInsights() {
     .maybeSingle();
 
   if (existingError) {
-    throw new Error("Failed to fetch industry insights");
+    console.warn("Could not fetch industry insights:", existingError.message);
+    const fallback = getFallbackInsights(
+      appUser.industry,
+      appUser.skills || [],
+      appUser.experience || 0
+    );
+
+    return {
+      salaryRanges: fallback.salaryRanges,
+      growthRate: fallback.growthRate,
+      demandLevel: fallback.demandLevel,
+      topSkills: fallback.topSkills,
+      marketOutlook: fallback.marketOutlook,
+      keyTrends: fallback.keyTrends,
+      recommendedSkills: fallback.recommendedSkills,
+      lastUpdated: new Date().toISOString(),
+      nextUpdate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+    };
   }
 
   // If no insights exist, generate them
@@ -129,10 +163,16 @@ export async function getIndustryInsights() {
         salaryRanges: insights.salaryRanges,
         growthRate: insights.growthRate,
         demandLevel: insights.demandLevel,
-        topSkills: insights.topSkills,
+        topSkills:
+          insights.topSkills && insights.topSkills.length > 0
+            ? insights.topSkills
+            : appUser.skills || [],
         marketOutlook: insights.marketOutlook,
         keyTrends: insights.keyTrends,
-        recommendedSkills: insights.recommendedSkills,
+        recommendedSkills:
+          insights.recommendedSkills && insights.recommendedSkills.length > 0
+            ? insights.recommendedSkills
+            : appUser.skills || [],
         lastUpdated: new Date().toISOString(),
         nextUpdate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
       };

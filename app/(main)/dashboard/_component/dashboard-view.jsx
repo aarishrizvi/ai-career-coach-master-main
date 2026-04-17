@@ -28,7 +28,20 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 
-const DashboardView = ({ insights }) => {
+const DashboardView = ({ insights, appUser }) => {
+  const formatIndustryLabel = (industryValue) => {
+    if (!industryValue) return "Not set";
+    const [industry, ...specializationParts] = industryValue.split("-");
+    const industryLabel = industry
+      ? industry.charAt(0).toUpperCase() + industry.slice(1)
+      : "Not set";
+    const specializationLabel = specializationParts.length
+      ? specializationParts.join(" ").replace(/\b\w/g, (match) => match.toUpperCase())
+      : "Not set";
+
+    return `${industryLabel} / ${specializationLabel}`;
+  };
+
   // Transform salary data for the chart
   const salaryData = insights.salaryRanges.map((range) => ({
     name: range.role,
@@ -36,6 +49,9 @@ const DashboardView = ({ insights }) => {
     max: range.max / 1000,
     median: range.median / 1000,
   }));
+  const hasMeaningfulSalaryData = salaryData.some(
+    (range) => range.min > 0 || range.median > 0 || range.max > 0
+  );
 
   const getDemandLevelColor = (level) => {
     switch (level.toLowerCase()) {
@@ -73,10 +89,22 @@ const DashboardView = ({ insights }) => {
     { addSuffix: true }
   );
 
+  const profileSkills = appUser?.skills || [];
+  const displayedTopSkills =
+    insights.topSkills && insights.topSkills.length > 0
+      ? insights.topSkills
+      : profileSkills;
+
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap gap-2 items-center">
         <Badge variant="outline">Last updated: {lastUpdatedDate}</Badge>
+        <Badge variant="secondary">
+          Industry: {formatIndustryLabel(appUser?.industry)}
+        </Badge>
+        <Badge variant="secondary">
+          Experience: {appUser?.experience ?? 0} years
+        </Badge>
       </div>
 
       {/* Market Overview Cards */}
@@ -133,11 +161,15 @@ const DashboardView = ({ insights }) => {
           </CardHeader>
           <CardContent>
             <div className="flex flex-wrap gap-1">
-              {insights.topSkills.map((skill) => (
-                <Badge key={skill} variant="secondary">
-                  {skill}
-                </Badge>
-              ))}
+              {displayedTopSkills.length > 0 ? (
+                displayedTopSkills.map((skill) => (
+                  <Badge key={skill} variant="secondary">
+                    {skill}
+                  </Badge>
+                ))
+              ) : (
+                <p className="text-xs text-muted-foreground">No skills available</p>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -153,33 +185,40 @@ const DashboardView = ({ insights }) => {
         </CardHeader>
         <CardContent>
           <div className="h-[400px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={salaryData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" />
-                <YAxis />
-                <Tooltip
-                  content={({ active, payload, label }) => {
-                    if (active && payload && payload.length) {
-                      return (
-                        <div className="bg-background border rounded-lg p-2 shadow-md">
-                          <p className="font-medium">{label}</p>
-                          {payload.map((item) => (
-                            <p key={item.name} className="text-sm">
-                              {item.name}: ${item.value}K
-                            </p>
-                          ))}
-                        </div>
-                      );
-                    }
-                    return null;
-                  }}
-                />
-                <Bar dataKey="min" fill="#94a3b8" name="Min Salary (K)" />
-                <Bar dataKey="median" fill="#64748b" name="Median Salary (K)" />
-                <Bar dataKey="max" fill="#475569" name="Max Salary (K)" />
-              </BarChart>
-            </ResponsiveContainer>
+            {hasMeaningfulSalaryData ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={salaryData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" />
+                  <YAxis />
+                  <Tooltip
+                    cursor={false}
+                    content={({ active, payload, label }) => {
+                      if (active && payload && payload.length) {
+                        return (
+                          <div className="bg-background border rounded-lg p-2 shadow-md">
+                            <p className="font-medium">{label}</p>
+                            {payload.map((item) => (
+                              <p key={item.name} className="text-sm">
+                                {item.name}: ${item.value}K
+                              </p>
+                            ))}
+                          </div>
+                        );
+                      }
+                      return null;
+                    }}
+                  />
+                  <Bar dataKey="min" fill="#94a3b8" name="Min Salary (K)" />
+                  <Bar dataKey="median" fill="#64748b" name="Median Salary (K)" />
+                  <Bar dataKey="max" fill="#475569" name="Max Salary (K)" />
+                </BarChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-full flex items-center justify-center text-sm text-muted-foreground">
+                Salary ranges are being prepared for your profile.
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>

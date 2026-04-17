@@ -30,9 +30,17 @@ import useFetch from "@/hooks/use-fetch";
 import { onboardingSchema } from "@/app/lib/schema";
 import { updateUser } from "@/actions/user";
 
-const OnboardingForm = ({ industries }) => {
+const OnboardingForm = ({
+  industries,
+  initialValues,
+  submitLabel = "Complete Profile",
+  successMessage = "Profile completed successfully!",
+  redirectTo = "/dashboard",
+}) => {
   const router = useRouter();
-  const [selectedIndustry, setSelectedIndustry] = useState(null);
+  const [selectedIndustry, setSelectedIndustry] = useState(
+    industries.find((ind) => ind.id === initialValues?.industry) || null
+  );
 
   const {
     loading: updateLoading,
@@ -48,6 +56,13 @@ const OnboardingForm = ({ industries }) => {
     watch,
   } = useForm({
     resolver: zodResolver(onboardingSchema),
+    defaultValues: {
+      industry: initialValues?.industry || "",
+      subIndustry: initialValues?.subIndustry || "",
+      experience: initialValues?.experience || "",
+      skills: initialValues?.skills || "",
+      bio: initialValues?.bio || "",
+    },
   });
 
   const onSubmit = async (values) => {
@@ -66,12 +81,12 @@ const OnboardingForm = ({ industries }) => {
   };
 
   useEffect(() => {
-    if (updateResult?.success && !updateLoading) {
-      toast.success("Profile completed successfully!");
-      router.push("/dashboard");
+    if (updateResult?.id && !updateLoading) {
+      toast.success(successMessage);
+      router.push(redirectTo);
       router.refresh();
     }
-  }, [updateResult, updateLoading]);
+  }, [updateResult, updateLoading, successMessage, redirectTo, router]);
 
   const watchIndustry = watch("industry");
 
@@ -92,6 +107,7 @@ const OnboardingForm = ({ industries }) => {
             <div className="space-y-2">
               <Label htmlFor="industry">Industry</Label>
               <Select
+                value={watchIndustry || undefined}
                 onValueChange={(value) => {
                   setValue("industry", value);
                   setSelectedIndustry(
@@ -125,6 +141,7 @@ const OnboardingForm = ({ industries }) => {
               <div className="space-y-2">
                 <Label htmlFor="subIndustry">Specialization</Label>
                 <Select
+                  value={watch("subIndustry") || undefined}
                   onValueChange={(value) => setValue("subIndustry", value)}
                 >
                   <SelectTrigger id="subIndustry">
@@ -201,7 +218,7 @@ const OnboardingForm = ({ industries }) => {
                   Saving...
                 </>
               ) : (
-                "Complete Profile"
+                submitLabel
               )}
             </Button>
           </form>

@@ -30,7 +30,7 @@ export default function RootLayout({ children }) {
 
           <footer className="bg-muted/50 py-12">
             <div className="container mx-auto px-4 text-center text-gray-200">
-              <p>Made with 💗 by RoadsideCoder</p>
+              <p>Crafted with passion by Ali Kazmi and Hamdan to help you grow your career with confidence.</p>
             </div>
           </footer>
         </ThemeProvider>

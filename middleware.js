@@ -3,6 +3,7 @@ import { createClient as createMiddlewareSupabaseClient } from "@/utils/supabase
 
 const protectedRoutes = [
   "/dashboard",
+  "/profile",
   "/resume",
   "/interview",
   "/ai-cover-letter",
